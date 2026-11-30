@@ -497,7 +497,5 @@ module.exports = {
   classifyTemplate,
   validateValue,
   joinWords,
-  collectWords,
   selectValue,
-  extractGroup,
 };

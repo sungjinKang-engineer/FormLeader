@@ -77,7 +77,7 @@
       const body = { email: $('#auth-email').value.trim(), password: $('#auth-password').value };
       if (mode !== 'login') { body.name = $('#auth-name').value.trim(); body.department = $('#auth-department').value.trim(); }
       const url = mode === 'setup' ? '/api/account/setup' : mode === 'signup' ? '/api/auth/sign-up/email' : '/api/auth/sign-in/email';
-      const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'TextSense', ...(setupTokenInput ? { 'X-Setup-Token': setupTokenInput.value } : {}) }, body: JSON.stringify(body) });
+      const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...FR.REQUEST_HEADERS, ...(setupTokenInput ? { 'X-Setup-Token': setupTokenInput.value } : {}) }, body: JSON.stringify(body) });
       const data = await response.json();
       if (!response.ok || data.ok === false) {
         const error = data.error || data;

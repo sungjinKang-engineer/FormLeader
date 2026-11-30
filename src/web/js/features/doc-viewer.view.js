@@ -26,39 +26,15 @@ FR.docViewer = (() => {
     note: "",
     stageWidth: 0,
   };
-  let pdfjsPromise = null;
   let resizeTimer = null;
 
   const page = () => state.view.pages[state.idx];
   const low = (w) => w.conf !== null && w.conf < 0.6;
 
-  /* ---------- pdf.js 로드/문서 열기 ---------- */
-  function loadPdfjs() {
-    if (!pdfjsPromise) {
-      pdfjsPromise = import(`${PDF_BASE}/build/pdf.min.mjs`).then((m) => {
-        m.GlobalWorkerOptions.workerSrc = `${PDF_BASE}/build/pdf.worker.min.mjs`;
-        return m;
-      });
-      pdfjsPromise.catch(() => {
-        pdfjsPromise = null;
-      }); // 실패 시 다음에 다시 시도
-    }
-    return pdfjsPromise;
-  }
-
+  /* ---------- 원본 PDF 열기 ---------- */
   function getPdf() {
     if (!state.pdfPromise) {
-      state.pdfPromise = loadPdfjs().then(
-        (pdfjs) =>
-          pdfjs.getDocument({
-            url: `/api/jobs/${encodeURIComponent(state.jobId)}/file`,
-            cMapUrl: `${PDF_BASE}/cmaps/`,
-            cMapPacked: true, // 한글 등 CJK 비임베디드 글꼴용
-            standardFontDataUrl: `${PDF_BASE}/standard_fonts/`,
-            wasmUrl: `${PDF_BASE}/wasm/`,
-            iccUrl: `${PDF_BASE}/iccs/`, // 스캔 PDF(JBIG2/JPX) 이미지 디코더
-          }).promise,
-      );
+      state.pdfPromise = FR.openPdf(`/api/jobs/${encodeURIComponent(state.jobId)}/file`);
       state.pdfPromise.catch(() => {
         state.pdfPromise = null;
       });

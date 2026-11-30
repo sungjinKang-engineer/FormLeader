@@ -1,7 +1,7 @@
 'use strict';
 FR.accountView = (() => {
   async function authRequest(path, body) {
-    const response = await fetch(`/api/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'TextSense' }, body: JSON.stringify(body || {}) });
+    const response = await fetch(`/api/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...FR.REQUEST_HEADERS }, body: JSON.stringify(body || {}) });
     const data = await response.json();
     if (!response.ok) {
       const messages = { INVALID_PASSWORD: '현재 비밀번호가 올바르지 않습니다.', PASSWORD_TOO_SHORT: '새 비밀번호는 12자 이상 입력해 주세요.', SAME_PASSWORD: '새 비밀번호는 현재 비밀번호와 달라야 합니다.', PASSWORD_TOO_LONG: '새 비밀번호는 128자 이내로 입력해 주세요.' };

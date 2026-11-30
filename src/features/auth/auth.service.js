@@ -5,6 +5,7 @@ const os = require('os');
 const crypto = require('crypto');
 const Database = require('better-sqlite3');
 const { AppError } = require('../../common/app.error');
+const { PRODUCT_NAME, REQUEST_MARK } = require('../../common/product');
 
 const PUBLIC_COLUMNS = 'id, name, email, department, role, status, createdAt, updatedAt';
 /** 임시 비밀번호: 헷갈리는 글자(0/O, 1/l/I)를 뺀 14자 */
@@ -46,7 +47,7 @@ class AuthService {
         if (network.family === 'IPv4' && !network.internal) this.origins.add(`http://${network.address}:${port}`);
       }
       this.auth = betterAuth({
-        appName: 'TextSense', baseURL, secret, database: this.db, trustedOrigins: [...this.origins], logger: { disabled: true },
+        appName: PRODUCT_NAME, baseURL, secret, database: this.db, trustedOrigins: [...this.origins], logger: { disabled: true },
         emailAndPassword: { enabled: true, autoSignIn: false, minPasswordLength: 12, maxPasswordLength: 128 },
         session: { expiresIn: 8 * 60 * 60, updateAge: 30 * 60, cookieCache: { enabled: false } },
         user: { additionalFields: {
@@ -55,7 +56,7 @@ class AuthService {
           department: { type: 'string', defaultValue: '', input: true },
         } },
         rateLimit: { enabled: true, storage: 'database', window: 60, max: 30, customRules: { '/sign-in/email': { window: 60, max: 8 }, '/sign-up/email': { window: 60, max: 5 } } },
-        advanced: { cookiePrefix: 'textsense', useSecureCookies: new URL(baseURL).protocol === 'https:' },
+        advanced: { cookiePrefix: PRODUCT_NAME.toLowerCase(), useSecureCookies: new URL(baseURL).protocol === 'https:' },
         hooks: { before: createAuthMiddleware(async (ctx) => {
           if (ctx.path === '/change-password' && ctx.body?.newPassword === ctx.body?.currentPassword) {
             throw new APIError('BAD_REQUEST', { code: 'SAME_PASSWORD', message: '새 비밀번호는 현재 비밀번호와 달라야 합니다.' });
@@ -91,7 +92,7 @@ class AuthService {
 
   checkWrite(req) {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return;
-    if (!this.origins.has(req.headers.origin) || req.headers['x-requested-with'] !== 'TextSense') throw new AppError(403, 'INVALID_ORIGIN', '허용되지 않은 요청입니다. 페이지를 새로 열어 다시 시도해 주세요.');
+    if (!this.origins.has(req.headers.origin) || req.headers['x-requested-with'] !== REQUEST_MARK) throw new AppError(403, 'INVALID_ORIGIN', '허용되지 않은 요청입니다. 페이지를 새로 열어 다시 시도해 주세요.');
   }
 
   async session(req) {

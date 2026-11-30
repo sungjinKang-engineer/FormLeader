@@ -1,6 +1,6 @@
 "use strict";
 /**
- * DigitalLeader 서버 진입점 (모듈 조립)
+ * DocSquare 서버 진입점 (모듈 조립)
  *   common      : src/common
  *   features    : src/features/{ocr-connect, form-template, form-job, ocr-result}
  *   web(UI)     : src/web
@@ -18,6 +18,7 @@ const {
 } = require("./common/http-response.util");
 
 const { TextSenseClient } = require("./features/ocr-connect/textsense.client");
+const { PRODUCT_NAME } = require("./common/product");
 const {
   OcrConnectService,
 } = require("./features/ocr-connect/ocr-connect.service");
@@ -313,7 +314,7 @@ function createApp(config = createConfig()) {
       if (ftpReceiver) await ftpReceiver.stop();
       throw e;
     }
-    log.info(`TextSense 시작: http://localhost:${port}`);
+    log.info(`${PRODUCT_NAME} 시작: http://localhost:${port}`);
     await sweep(); // 앱이 꺼진 동안 도착한 결과 정리
     sweepTimer = setInterval(sweep, config.orphanSweepMs);
     sweepTimer.unref();

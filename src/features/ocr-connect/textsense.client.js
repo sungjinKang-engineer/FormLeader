@@ -60,4 +60,4 @@ class TextSenseClient {
   }
 }
 
-module.exports = { TextSenseClient, buildJobBody };
+module.exports = { TextSenseClient };

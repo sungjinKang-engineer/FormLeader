@@ -8,7 +8,7 @@ FR.$ = (sel, root = document) => root.querySelector(sel);
 FR.api = async function api(method, url, body) {
   const res = await fetch(url, {
     method,
-    headers: { 'X-Requested-With': 'TextSense', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { ...FR.REQUEST_HEADERS, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   let json;
@@ -69,19 +69,56 @@ FR.debounce = function debounce(fn, wait) {
   wrapped.cancel = () => clearTimeout(timer);
   return wrapped;
 };
-FR.fmtNumber = (n) => Number(n || 0).toLocaleString('ko-KR');
 /** 탭 섹션(#tab-이름)이 현재 보이는 중인지 */
 FR.isTabActive = (name) => { const tab = document.getElementById(`tab-${name}`); return !!tab && tab.classList.contains('active'); };
 /** interval 뒤에 해당 탭이 아직 보이는 중이면 fn 을 한 번 실행 (처리 중 목록 자동 갱신용). 반환값은 타이머 id */
 FR.pollTab = (tabName, interval, fn) => setTimeout(() => { if (FR.isTabActive(tabName)) fn(); }, interval);
-/** 조건(check)이 값을 돌려줄 때까지 interval 마다 확인. 제한 횟수 초과 시 undefined */
-FR.waitFor = async function waitFor(check, { interval = 1000, tries = 120 } = {}) {
-  for (let i = 0; i < tries; i++) {
-    const result = await check(i);
-    if (result !== undefined) return result;
-    await FR.sleep(interval);
+/**
+ * 문서 작업이 끝날 때(완료·실패·취소)까지 상태를 확인해 작업을 돌려준다.
+ * alive() 가 false 가 되거나 tries 를 넘으면 undefined.
+ * @param {{interval?:number|(()=>number), tries?:number, alive?:()=>boolean, onTick?:(job:object)=>void, retryErrors?:number}} [options]
+ *   retryErrors: 상태 조회가 연달아 실패해도 다시 시도하는 횟수 (오래 걸리는 작업용)
+ */
+FR.waitJob = async function waitJob(id, { interval = 1000, tries = Infinity, alive = () => true, onTick, retryErrors = 0 } = {}) {
+  let errors = 0;
+  for (let i = 0; i < tries && alive(); i++) {
+    let job;
+    try {
+      job = await FR.api('GET', `/api/jobs/${id}`);
+      errors = 0;
+    } catch (e) {
+      if (++errors > retryErrors || e.code === 'NOT_FOUND') throw e;
+      await FR.sleep(5000);
+      continue;
+    }
+    if (!['pending', 'processing'].includes(job.status)) return job;
+    if (onTick) onTick(job);
+    await FR.sleep(typeof interval === 'function' ? interval() : interval);
   }
   return undefined;
+};
+
+/** 필터 버튼 묶음([data-filter]): 누른 버튼을 선택 상태로 만들고 값을 알려 준다 */
+FR.bindFilterTabs = function bindFilterTabs(container, onSelect) {
+  container.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-filter]');
+    if (!button) return;
+    container.querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', b === button);
+      b.setAttribute('aria-pressed', String(b === button));
+    });
+    onSelect(button.dataset.filter);
+  });
+};
+
+/** 브라우저에 기억하는 화면 설정. 저장소를 쓸 수 없어도 화면은 동작한다 */
+FR.store = {
+  get(key, fallback) {
+    try { const raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); } catch (_) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* 무시 */ }
+  },
 };
 FR.syncJobCount = async () => { const jobs = await FR.api('GET', '/api/jobs'); FR.$('#nav-job-count').textContent = jobs.length; };
 

@@ -268,4 +268,4 @@ function normalizeTemplateInput(input) {
   };
 }
 
-module.exports = { normalizeTemplateInput, MODES };
+module.exports = { normalizeTemplateInput };

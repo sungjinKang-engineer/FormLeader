@@ -1,10 +1,11 @@
 'use strict';
 /**
  * 공통: JSON HTTP 클라이언트 (타임아웃 포함)
- * textsense.py 의 http.client 호출과 동일한 방식 (POST + Content-Type: application/json)
+ * 모든 요청에 User-Agent: DocSquare/<버전> 을 붙인다.
  */
 const http = require('http');
 const { AppError } = require('./app.error');
+const { USER_AGENT } = require('./product');
 
 function requestJson({ host, port, path, method = 'GET', body, timeoutMs = 15000, headers = {} }) {
   return new Promise((resolve, reject) => {
@@ -14,6 +15,7 @@ function requestJson({ host, port, path, method = 'GET', body, timeoutMs = 15000
         host, port, path, method,
         headers: {
           'Content-Type': 'application/json',
+          'User-Agent': USER_AGENT,
           ...(payload ? { 'Content-Length': payload.length } : {}),
           ...headers,
         },

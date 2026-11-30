@@ -4,6 +4,7 @@
  * 외부 라이브러리 없이 .env 를 파싱한다.
  */
 const fs = require('fs');
+const { PRODUCT_NAME } = require('./product');
 const path = require('path');
 
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
@@ -58,7 +59,7 @@ function createConfig(overrides = {}) {
     cancelPath: env.TEXTSENSE_CANCEL_PATH || '',
     auth: { secret: env.AUTH_SECRET || '', baseURL: (env.AUTH_BASE_URL || '').replace(/\/+$/, '') },
     port: toInt(env.FORMREADER_PORT, 3000),
-    // TextSense 서버가 접근 가능한 DigitalLeader 주소 (예: http://192.168.0.10:3000). 설정하면 입력 파일을 http:// 로 전달한다.
+    // TextSense 서버가 접근 가능한 DocSquare 주소 (예: http://192.168.0.10:3000). 설정하면 입력 파일을 http:// 로 전달한다.
     // 'auto' 로 두면 TextSense 서버로 나가는 경로의 이 PC 주소를 작업마다 자동 감지한다. (예: FORMREADER_PUBLIC_URL=auto)
     publicUrl: (env.FORMREADER_PUBLIC_URL || '').replace(/\/+$/, ''),
     dataDir: resolveDir(env.FORMREADER_DATA_DIR || './data'),
@@ -70,7 +71,7 @@ function createConfig(overrides = {}) {
       statusPath: env.TEXTSENSE_STATUS_PATH || '/textsense/api/job/status',
       errorsPath: env.TEXTSENSE_ERRORS_PATH || '/textsense/api/job/errors',
       engineUrl: env.TEXTSENSE_ENGINE_URL || 'http://textsense:8080',
-      taskName: env.TEXTSENSE_TASK_NAME || 'simple-conversion-sample',
+      taskName: env.TEXTSENSE_TASK_NAME || PRODUCT_NAME,
     },
     storage: {
       inputUri: (env.EPAPYRUS_INPUT_URI || 'file:///ePapyrus/data/input').replace(/\/+$/, ''),
@@ -82,7 +83,7 @@ function createConfig(overrides = {}) {
     ftp: {
       enabled: String(env.FTP_ENABLED || '').toLowerCase() === 'true',
       port: toInt(env.FTP_PORT, 2121),
-      user: env.FTP_USER || 'formreader',
+      user: env.FTP_USER || 'docsquare',
       password: env.FTP_PASSWORD || '', // 비어 있으면 실행할 때마다 임의 생성
       pasvMin: toInt(env.FTP_PASV_MIN, 50000),
       pasvMax: toInt(env.FTP_PASV_MAX, 50020),

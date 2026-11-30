@@ -5,7 +5,8 @@ window.FR = window.FR || {};
   const config = window.FR_BRAND || {};
   const brand = Object.fromEntries(Object.entries(defaults).map(([key, value]) =>
     [key, typeof config[key] === "string" && config[key].trim() ? config[key].trim() : value]));
-  FR.brand = Object.freeze(brand);
+  /** 서버가 요구하는 요청 표시. 서버의 common/product.js REQUEST_MARK 와 같아야 한다 (설치별 제품명과 무관) */
+  FR.REQUEST_HEADERS = Object.freeze({ "X-Requested-With": "DocSquare" });
   FR.brandTitle = (page) => `${page} · ${brand.productName}`;
   document.querySelectorAll("[data-brand]").forEach((element) => {
     const value = brand[element.dataset.brand];

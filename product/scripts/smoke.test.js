@@ -9,7 +9,7 @@ const password = 'Product-smoke-password-2026';
 test('Nginx → Tomcat WAR → MariaDB: authentication and templates', { skip: !origin || !setupToken }, async (t) => {
   async function request(method, url, body, cookie = '', headers = {}) {
     const response = await fetch(new URL(url, origin), {
-      method, redirect: 'manual', headers: { Origin: origin, 'X-Requested-With': 'TextSense', Cookie: cookie,
+      method, redirect: 'manual', headers: { Origin: origin, 'X-Requested-With': 'DocSquare', Cookie: cookie,
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });

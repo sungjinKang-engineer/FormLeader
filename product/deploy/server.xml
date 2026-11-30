@@ -3,7 +3,7 @@
   <Service name="Catalina">
     <!-- Expose this connector only to the Nginx host/network. -->
     <Connector port="8080" protocol="HTTP/1.1" connectionTimeout="20000"
-      maxThreads="100" maxPostSize="1048576" URIEncoding="UTF-8" server="FormReader"/>
+      maxThreads="100" maxPostSize="1048576" URIEncoding="UTF-8" server="DocSquare"/>
     <Engine name="Catalina" defaultHost="localhost">
       <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="false" deployOnStartup="true">
         <Valve className="org.apache.catalina.valves.RemoteIpValve"

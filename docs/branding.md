@@ -11,7 +11,7 @@
 | `src/web/js/brand.config.js` | 제품명, 제작사명, 영문 설명, 로고, 파비콘 |
 | `src/web/css/brand.css` | 대표 색상, 선택 배경, 로고·로그인 배경, 글꼴, 모서리 |
 
-`productName: "DocSquare"` 설정은 사이드바·로그인·가입·초기 설정·하단·탭 제목에 함께 반영됩니다. 설치별 제품명도 같은 항목에서 변경합니다. OCR 엔진 정보와 API 헤더에 쓰는 `TextSense`는 엔진·통신 식별자이므로 유지합니다.
+`productName: "DocSquare"` 설정은 사이드바·로그인·가입·초기 설정·하단·탭 제목에 함께 반영됩니다. 설치별 제품명도 같은 항목에서 변경합니다. 외부와 주고받을 때 쓰는 식별명(요청 헤더 `X-Requested-With`, 로그인 쿠키, 엔진 작업명 기본값, User-Agent, FTP 인사말·계정, 내보내기 파일 속성)은 화면 제품명 설정과 별개로 `DocSquare`입니다(`src/common/product.js`, 웹은 `branding.util.js`의 `FR.REQUEST_HEADERS`). OCR 엔진 이름 `TextSense AI OCR`, 엔진이 정한 경로·요청 형식, `TEXTSENSE_*` 설정 이름은 엔진의 것이므로 유지합니다.
 
 로고와 파비콘은 `/vendor/brand/logo.svg`처럼 같은 서버의 정적 파일 경로로 지정합니다. 해당 파일을 `src/web/vendor/brand/`에 넣으면 기존 Nginx 정적 파일 경로와 폐쇄망 패키징을 그대로 이용합니다. `logoUrl`이 비어 있거나 이미지를 불러오지 못하면 기본 아이콘을 사용합니다. 로고는 정사각형 아이콘 영역에 들어갑니다. 원격 URL은 적용하지 않습니다.
 

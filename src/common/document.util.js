@@ -6,6 +6,9 @@ const { PDFDocument, ParseSpeeds } = require("pdf-lib");
 const { getImageSize } = require("./image-size.util");
 const { AppError } = require("./app.error");
 
+/** 업로드할 수 있는 문서 형식 (문서·서식 샘플 공통) */
+const ALLOWED_EXT = [".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"];
+
 /** pdf-lib 기본값은 객체 100개마다 쉬어 대용량 PDF 가 수십 초 걸린다 */
 const PDF_LOAD = { parseSpeed: ParseSpeeds.Fastest };
 
@@ -77,4 +80,9 @@ async function copyDocumentPages(file, numbers) {
   return Buffer.from(await out.save());
 }
 
-module.exports = { documentGeometry, imagePage, copyDocumentPages };
+module.exports = {
+  ALLOWED_EXT,
+  documentGeometry,
+  imagePage,
+  copyDocumentPages,
+};

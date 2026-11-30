@@ -79,14 +79,7 @@ FR.usersView = (() => {
   function init() {
     FR.$('#users-refresh').addEventListener('click', () => { FR.$('#users-message').textContent = ''; load(); });
     FR.$('#users-search').addEventListener('input', (event) => { search = event.target.value.trim().toLowerCase(); render(); });
-    FR.$('#users-filters').addEventListener('click', (event) => {
-      const button = event.target.closest('[data-filter]');
-      if (!button) return;
-      filter = button.dataset.filter;
-      FR.resetNotices(FR.$('#tab-users'));
-      FR.$('#users-filters').querySelectorAll('button').forEach((candidate) => { candidate.classList.toggle('active', candidate === button); candidate.setAttribute('aria-pressed', String(candidate === button)); });
-      render();
-    });
+    FR.bindFilterTabs(FR.$('#users-filters'), (value) => { filter = value; FR.resetNotices(FR.$('#tab-users')); render(); });
   }
   return { init, load };
 })();

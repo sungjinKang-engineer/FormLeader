@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Mock TextSense 와 DigitalLeader 를 함께 실행한다. (VPN 없이 화면/연동 확인용)
+ * Mock TextSense 와 DocSquare 를 함께 실행한다. (VPN 없이 화면/연동 확인용)
  *   npm run start:mock  →  http://localhost:3000
  */
 const path = require('path');

@@ -1,5 +1,6 @@
 "use strict";
 const fs = require("fs");
+const { PRODUCT_NAME } = require("../../common/product");
 const path = require("path");
 const ExcelJS = require("exceljs");
 const { PDFDocument, degrees } = require("pdf-lib");
@@ -173,7 +174,7 @@ class DocumentExportService {
       type = "text/markdown;charset=utf-8";
     } else if (format === "xlsx") {
       const w = new ExcelJS.Workbook();
-      w.creator = "FormReader";
+      w.creator = PRODUCT_NAME;
       const fields = w.addWorksheet("추출 항목");
       fields.addRow(["항목", "값", "검증", "검수"]);
       Object.entries(d.values).forEach(([k, v]) =>
@@ -304,9 +305,11 @@ class DocumentExportService {
           2,
         ),
       ),
-      "formreader-result.json",
+      `${PRODUCT_NAME.toLowerCase()}-result.json`,
       { mimeType: "application/json", description: "검수 및 서식 추출 결과" },
     );
+    pdf.setCreator(PRODUCT_NAME);
+    pdf.setProducer(PRODUCT_NAME);
     return Buffer.from(await pdf.save());
   }
 }

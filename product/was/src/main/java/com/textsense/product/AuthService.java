@@ -18,7 +18,7 @@ final class AuthService {
 
     void checkWrite(HttpServletRequest req) {
         if (!Set.of("POST", "PUT", "PATCH", "DELETE").contains(req.getMethod())) return;
-        if (!origin.equals(req.getHeader("Origin")) || !"TextSense".equals(req.getHeader("X-Requested-With")))
+        if (!origin.equals(req.getHeader("Origin")) || !"DocSquare".equals(req.getHeader("X-Requested-With")))
             throw new ApiError(403, "INVALID_ORIGIN", "허용되지 않은 요청입니다. 페이지를 새로 열어 다시 시도해 주세요.");
     }
     static ObjectNode publicUser(ResultSet r) throws SQLException {

@@ -396,18 +396,7 @@ FR.formTemplateView = (() => {
     try {
       let src;
       if (sample.fileName.toLowerCase().endsWith(".pdf")) {
-        if (!pdf) {
-          const m = await import("/vendor/pdfjs/build/pdf.min.mjs");
-          m.GlobalWorkerOptions.workerSrc =
-            "/vendor/pdfjs/build/pdf.worker.min.mjs";
-          pdf = await m.getDocument({
-            url: `/api/samples/${sample.id}/file`,
-            cMapUrl: "/vendor/pdfjs/cmaps/",
-            cMapPacked: true,
-            standardFontDataUrl: "/vendor/pdfjs/standard_fonts/",
-            wasmUrl: "/vendor/pdfjs/wasm/",
-          }).promise;
-        }
+        if (!pdf) pdf = await FR.openPdf(`/api/samples/${sample.id}/file`);
         const p = await pdf.getPage(page),
           v = p.getViewport({ scale: 1.5 }),
           canvas = document.createElement("canvas");
@@ -533,34 +522,15 @@ FR.formTemplateView = (() => {
         template: collect(),
       });
       box.textContent = "샘플 OCR 처리 중…";
-      for (let i = 0; i < 300 && token === previewToken; i++) {
-        const j = await FR.api("GET", `/api/jobs/${job.id}`);
-        if (j.status === "done") {
-          box.replaceChildren(
-            FR.el("strong", {}, "샘플 추출 결과"),
-            FR.el(
-              "pre",
-              {},
-              JSON.stringify(
-                { values: j.ocrResult.values, groups: j.ocrResult.groups },
-                null,
-                2,
-              ),
-            ),
-            FR.el(
-              "button",
-              { onclick: () => FR.formJobView.showResult(j.id) },
-              "검수 화면 열기",
-            ),
-          );
-          return;
-        }
-        if (["failed", "cancelled"].includes(j.status))
-          throw new Error(j.error || "취소되었습니다.");
-        await FR.sleep(1000);
-      }
-      if (token === previewToken)
-        throw new Error("전체 문서에서 처리 상태를 확인하세요.");
+      const j = await FR.waitJob(job.id, { tries: 300, alive: () => token === previewToken });
+      if (token !== previewToken) return;
+      if (!j) throw new Error("전체 문서에서 처리 상태를 확인하세요.");
+      if (j.status !== "done") throw new Error(j.error || "취소되었습니다.");
+      box.replaceChildren(
+        FR.el("strong", {}, "샘플 추출 결과"),
+        FR.el("pre", {}, JSON.stringify({ values: j.ocrResult.values, groups: j.ocrResult.groups }, null, 2)),
+        FR.el("button", { onclick: () => FR.formJobView.showResult(j.id) }, "검수 화면 열기"),
+      );
     } catch (e) {
       box.textContent = e.message;
     } finally {

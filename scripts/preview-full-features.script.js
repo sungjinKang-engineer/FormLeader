@@ -35,7 +35,7 @@ const {
       method: "POST",
       headers: {
         Origin: `http://localhost:${port}`,
-        "X-Requested-With": "TextSense",
+        "X-Requested-With": "DocSquare",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({

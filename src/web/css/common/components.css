@@ -92,7 +92,7 @@ pre.out, pre.text, pre#or-json {
   overflow: auto; max-height: 380px; font: 12.5px/1.6 Consolas, "D2Coding", monospace;
 }
 pre.text { white-space: pre-wrap; word-break: break-word; }
-.valid-ok { color: var(--c-ok); font-weight: 600; } .valid-ng { color: var(--c-ng); font-weight: 600; }
+ 
 .words-wrap { max-height: 360px; overflow: auto; border: 1px solid var(--c-line); border-radius: var(--radius); }
 .conf-low { color: var(--c-ng); font-weight: 700; }
 

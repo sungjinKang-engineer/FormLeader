@@ -27,8 +27,8 @@ const { detectLocalAddress } = require("../../common/local-address.util");
 const { AppError } = require("../../common/app.error");
 const { createLogger } = require("../../common/logger.util");
 const { runResultTask } = require("../ocr-result/ocr-heavy.worker");
+const { ALLOWED_EXT } = require("../../common/document.util");
 
-const ALLOWED_EXT = [".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"];
 /** 확장자별 파일 시작 바이트(시그니처). 내용이 다른 형식이면 엔진에 보내기 전에 거절한다. */
 const SIGNATURES = {
   ".png": [[0x89, 0x50, 0x4e, 0x47]],
@@ -294,15 +294,9 @@ class FormJobService {
     const job = await this.get(id);
     if (["pending", "processing"].includes(job.status))
       throw AppError.badRequest("진행 중인 작업은 취소 후 삭제하세요.");
-    await this.discard(id);
     await this.repo.remove(id);
     // 원본·결과 파일도 함께 파기하고, 다른 작업에 남은 참조를 정리한다
-    removeManagedFile(this.config.storage.inputDir, job.storedName);
-    removeManagedFile(this.config.storage.outputDir, `${id}.json`);
-    removeManagedFile(this.config.storage.outputDir, `${id}.classification.json`);
-    this.removeParts(id);
-    this.textCache?.delete(id);
-    if (this.pageCache?.id === id) this.pageCache = null;
+    await this.removeJobFiles(job);
     for (const other of await this.repo.list()) {
       const patch = {};
       if (other.children?.includes(id))
@@ -809,6 +803,19 @@ class FormJobService {
           path.join(outputDir, to + name.slice(from.length)),
         );
     this.removeParts(from); // 남은 임시 분할 파일 정리
+  }
+
+  /** 문서 하나의 원본·결과·임시 파일과 캐시를 지운다 (삭제·전체 초기화 공통) */
+  async removeJobFiles(job) {
+    const { id, storedName } = job;
+    const { inputDir, outputDir } = this.config.storage;
+    await this.discard(id);
+    removeManagedFile(inputDir, storedName);
+    removeManagedFile(outputDir, `${id}.json`);
+    removeManagedFile(outputDir, `${id}.classification.json`);
+    this.removeParts(id);
+    this.textCache?.delete(id);
+    if (this.pageCache?.id === id) this.pageCache = null;
   }
 
   async discard(id) {

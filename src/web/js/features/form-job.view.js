@@ -46,55 +46,42 @@ FR.formJobView = (() => {
   /** 작업이 끝날 때까지 확인하며 진행 상태를 표시. 완료되면 결과 링크를 붙인다. (대용량 문서는 몇 시간 걸릴 수 있다) */
   async function watchJob(id, li, fileName, autoShow) {
     const started = Date.now();
-    let errors = 0;
-    while (li.isConnected) {
-      const long = Date.now() - started > 120000;
-      let job;
-      try {
-        job = await FR.api("GET", `/api/jobs/${id}`);
-        errors = 0;
-      } catch (e) {
-        if (++errors < 30 && e.code !== "NOT_FOUND") {
-          await FR.sleep(5000);
-          continue;
-        }
-        li.className = "ng";
-        li.textContent = `${fileName} → 상태 조회 실패: ${e.message}`;
-        return;
-      }
-      if (job.status === "done") {
-        li.className = "ok";
-        li.replaceChildren(
-          FR.icon("check-circle"),
-          `${fileName} · 인식 완료 `,
-          FR.el(
-            "button",
-            { class: "sm", onclick: () => showResult(id) },
-            "결과 보기",
-          ),
-        );
-        // 오래 걸린 작업은 다른 일을 하는 중일 수 있으므로 화면을 옮기지 않는다
-        if (autoShow && !long && FR.isTabActive("job-request")) showResult(id);
-        return;
-      }
-      if (job.status === "failed") {
-        li.className = "ng";
-        li.textContent = `${fileName} → 실패: ${job.error}`;
-        return;
-      }
-      if (job.status === "cancelled") {
-        li.textContent = `${fileName} → 취소됨`;
-        return;
-      }
-      const pages = job.pageSizes?.length || 0;
-      const minutes = Math.floor((Date.now() - started) / 60000);
-      li.textContent =
-        `${fileName} → ${ENGINE_LABEL[job.engineStatus] || STATUS_LABEL[job.status]}...` +
-        progressText(job) +
-        (pages > 100 ? ` (${pages.toLocaleString()}페이지 · 대용량 문서는 몇 시간 걸릴 수 있으며 다른 화면을 사용해도 계속 처리됩니다)` : "") +
-        (minutes ? ` · ${minutes}분 경과` : "");
-      await FR.sleep(long ? 5000 : 1000);
+    const long = () => Date.now() - started > 120000;
+    let job;
+    try {
+      job = await FR.waitJob(id, {
+        alive: () => li.isConnected,
+        interval: () => (long() ? 5000 : 1000),
+        retryErrors: 29,
+        onTick: (running) => {
+          const pages = running.pageSizes?.length || 0;
+          const minutes = Math.floor((Date.now() - started) / 60000);
+          li.textContent =
+            `${fileName} → ${ENGINE_LABEL[running.engineStatus] || STATUS_LABEL[running.status]}...` +
+            progressText(running) +
+            (pages > 100 ? ` (${pages.toLocaleString()}페이지 · 대용량 문서는 몇 시간 걸릴 수 있으며 다른 화면을 사용해도 계속 처리됩니다)` : "") +
+            (minutes ? ` · ${minutes}분 경과` : "");
+        },
+      });
+    } catch (e) {
+      li.className = "ng";
+      li.textContent = `${fileName} → 상태 조회 실패: ${e.message}`;
+      return;
     }
+    if (!job) return;
+    if (job.status === "done") {
+      li.className = "ok";
+      li.replaceChildren(
+        FR.icon("check-circle"),
+        `${fileName} · 인식 완료 `,
+        FR.el("button", { class: "sm", onclick: () => showResult(id) }, "결과 보기"),
+      );
+      // 오래 걸린 작업은 다른 일을 하는 중일 수 있으므로 화면을 옮기지 않는다
+      if (autoShow && !long() && FR.isTabActive("job-request")) showResult(id);
+    } else if (job.status === "failed") {
+      li.className = "ng";
+      li.textContent = `${fileName} → 실패: ${job.error}`;
+    } else li.textContent = `${fileName} → 취소됨`;
   }
 
   const MAX_UPLOAD_MB = 45; // 서버 요청 한도(60MB, Base64 포함)에 맞춘 원본 파일 최대 크기
@@ -1048,16 +1035,8 @@ FR.formJobView = (() => {
       );
       FR.$("#js-refresh").addEventListener("click", refresh);
       initSearch();
-      FR.$("#js-filters").addEventListener("click", (event) => {
-        const button = event.target.closest("[data-filter]");
-        if (!button) return;
-        statusFilter = button.dataset.filter;
-        FR.$("#js-filters")
-          .querySelectorAll("button")
-          .forEach((b) => {
-            b.classList.toggle("active", b === button);
-            b.setAttribute("aria-pressed", String(b === button));
-          });
+      FR.bindFilterTabs(FR.$("#js-filters"), (value) => {
+        statusFilter = value;
         refresh();
       });
       FR.$("#or-save").addEventListener("click", saveReview);

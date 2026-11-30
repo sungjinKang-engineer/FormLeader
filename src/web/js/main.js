@@ -56,13 +56,6 @@ FR.showTab = function showTab(name) {
     Promise.resolve(TAB_LOADERS[name]()).catch((e) => console.error(e));
 };
 
-/** 현재 보이는 화면의 목록을 다시 불러온다 (삭제/검색 후) */
-FR.refreshActive = function refreshActive() {
-  const active = document.querySelector(".tab.active");
-  const name = active && active.id.replace(/^tab-/, "");
-  if (name === "dashboard" || name === "job-status") TAB_LOADERS[name]();
-};
-
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     await FR.accountView.init();
@@ -176,22 +169,19 @@ function initSidebarCollapse() {
       item.title = collapsed ? item.getAttribute("aria-label") || item.textContent.trim() : "";
     });
   };
-  let saved = false;
-  try { saved = localStorage.getItem(KEY) === "1"; } catch (_) { /* 저장소 사용 불가 */ }
-  set(saved);
+  set(!!FR.store.get(KEY, false));
   button.addEventListener("click", () => {
     const next = !document.body.classList.contains("sidebar-collapsed");
     set(next);
-    try { localStorage.setItem(KEY, next ? "1" : "0"); } catch (_) { /* 무시 */ }
+    FR.store.set(KEY, next ? 1 : 0);
   });
 }
 
 /** 사이드바 메뉴 그룹(WORKSPACE / MANAGE) 접기·펼치기. 상태는 브라우저에 기억한다 */
 function initNavGroups() {
   const KEY = "fr.navCollapsed";
-  let collapsed = [];
-  try { collapsed = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (_) { /* 저장소 사용 불가 */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(collapsed)); } catch (_) { /* 무시 */ } };
+  let collapsed = FR.store.get(KEY, []);
+  const save = () => FR.store.set(KEY, collapsed);
   document.querySelectorAll(".nav-group").forEach((group) => {
     const name = group.dataset.group;
     const toggle = group.querySelector(".nav-group-toggle");

@@ -12,6 +12,7 @@ const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { PRODUCT_NAME } = require('./product');
 
 const digest = (s) => crypto.createHash('sha256').update(String(s)).digest();
 const safeEqual = (a, b) => crypto.timingSafeEqual(digest(a), digest(b));
@@ -206,7 +207,7 @@ class FtpReceiver {
         }).catch(() => send(451, 'Internal error'));
       }
     });
-    send(220, 'DigitalLeader FTP receiver ready');
+    send(220, `${PRODUCT_NAME} FTP receiver ready`);
   }
 }
 

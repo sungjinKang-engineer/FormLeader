@@ -1,5 +1,7 @@
 "use strict";
 const fs = require("fs");
+const { USER_AGENT } = require("../../common/product");
+const { ALLOWED_EXT } = require("../../common/document.util");
 const path = require("path");
 const os = require("os");
 const net = require("net");
@@ -12,7 +14,11 @@ const { AppError } = require("../../common/app.error");
 const { validateOptions } = require("../ocr-connect/engine-policy.util");
 const { removeManagedFile } = require("../../common/file-access.util");
 
-const ALLOWED = [".pdf", ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"];
+/** 업무 서버·지표 서버로 보내는 공통 헤더 */
+const outboundHeaders = (token) => ({
+  "User-Agent": USER_AGENT,
+  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+});
 function validUrl(value) {
   if (!value) return "";
   let url;
@@ -179,7 +185,7 @@ class WorkspaceService {
     const fileName = toSafeFileName(input.fileName),
       ext = path.extname(fileName).toLowerCase();
     if (
-      !ALLOWED.includes(ext) ||
+      !ALLOWED_EXT.includes(ext) ||
       !input.contentBase64 ||
       typeof input.contentBase64 !== "string"
     )
@@ -261,9 +267,7 @@ class WorkspaceService {
     if (integration?.monitorUrl) {
       try {
         const r = await fetch(integration.monitorUrl, {
-          headers: integration.token
-            ? { Authorization: `Bearer ${integration.token}` }
-            : {},
+          headers: outboundHeaders(integration.token),
           signal: AbortSignal.timeout(4000),
           redirect: "error",
         });
@@ -525,11 +529,9 @@ class WorkspaceService {
         const response = await fetch(record.url, {
           method: "POST",
           headers: {
+            ...outboundHeaders(settings.token),
             "Content-Type": "application/json",
             "Idempotency-Key": record.id,
-            ...(settings.token
-              ? { Authorization: `Bearer ${settings.token}` }
-              : {}),
           },
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(10000),
@@ -579,16 +581,7 @@ class WorkspaceService {
       await this.jobs.idle();
       await Promise.all([...this.outgoing]);
       const samples = await this.samples.list();
-      for (const j of jobs) {
-        await this.jobs.discard(j.id);
-        this.jobs.removeParts(j.id);
-        this.unlinkManaged(this.config.storage.inputDir, j.storedName);
-        this.unlinkManaged(this.config.storage.outputDir, `${j.id}.json`);
-        this.unlinkManaged(
-          this.config.storage.outputDir,
-          `${j.id}.classification.json`,
-        );
-      }
+      for (const j of jobs) await this.jobs.removeJobFiles(j);
       await this.jobs.repo.clear();
       await this.comparisons.clear();
       await this.deliveries.clear();

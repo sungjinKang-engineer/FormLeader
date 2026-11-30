@@ -46,7 +46,7 @@
   color: #1a2238; border-radius: 2px; cursor: default; transition: background .12s, outline-color .12s;
   outline: 1px solid rgba(47, 109, 246, 0.0);
 }
-.sheet-word:hover, .sheet-word.hl { background: rgba(47, 109, 246, 0.16); outline-color: rgba(47, 109, 246, 0.7); }
+.sheet-word:hover{ background: rgba(47, 109, 246, 0.16); outline-color: rgba(47, 109, 246, 0.7); }
 .sheet-word.low { background: rgba(217, 98, 11, 0.16); }
 
 /* 인식 결과 패널 */
@@ -54,19 +54,10 @@
 #or-fields { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 5px; }
 .field-label { font-size: 12px; color: var(--c-text-sub); font-weight: 600; }
-.field-value {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 7px 12px;
-  border: 1px solid var(--c-line-strong); border-radius: var(--radius-sm); background: #fff; font-size: 14px; word-break: break-all;
-}
-.field-value.empty { color: var(--c-text-mute); background: #f7f9fe; }
-.field-value.invalid { border-color: #f1b9b9; background: #fff7f7; }
-.field-value .state { display: inline-flex; flex: none; }
-.field-value .state.ok { color: var(--c-ok); } .field-value .state.ng { color: var(--c-ng); }
+
 .field-err { color: var(--c-ng); font-size: 12px; font-weight: 600; }
 .result-actions { display: flex; gap: 10px; padding-top: 6px; }
 .result-actions button { flex: 1; }
-.summary-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13.5px; margin: 0; }
-.summary-list dt { color: var(--c-text-sub); } .summary-list dd { margin: 0; font-weight: 600; }
 
 /* 페이지별 상세 (페이지 탭 → 본문/표/필드/단어 하위 탭) */
 .page-meta { margin: 14px 0 10px; color: var(--c-text-sub); font-size: 13px; }

@@ -60,13 +60,7 @@ FR.dashboardView = (() => {
   }
 
   function init() {
-    FR.$('#db-filters').addEventListener('click', (event) => {
-      const button = event.target.closest('[data-filter]');
-      if (!button) return;
-      filter = button.dataset.filter;
-      FR.$('#db-filters').querySelectorAll('button').forEach((b) => { b.classList.toggle('active', b === button); b.setAttribute('aria-pressed', String(b === button)); });
-      load();
-    });
+    FR.bindFilterTabs(FR.$('#db-filters'), (value) => { filter = value; load(); });
   }
   return { load, init };
 })();

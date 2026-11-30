@@ -95,8 +95,8 @@ final class Exports {
                 }
             }
             byte[] attachment=Json.MAPPER.writerWithDefaultPrettyPrinter().writeValueAsBytes(obj("values",d.path("values"),"groups",d.path("groups"),"review",d.path("review")));
-            PDComplexFileSpecification spec=new PDComplexFileSpecification();spec.setFile("formreader-result.json");spec.setFileUnicode("formreader-result.json");PDEmbeddedFile embedded=new PDEmbeddedFile(pdf,new ByteArrayInputStream(attachment));embedded.setSubtype("application/json");embedded.setSize(attachment.length);spec.setEmbeddedFile(embedded);spec.setEmbeddedFileUnicode(embedded);
-            PDEmbeddedFilesNameTreeNode tree=new PDEmbeddedFilesNameTreeNode();tree.setNames(Map.of("formreader-result.json",spec));PDDocumentNameDictionary names=new PDDocumentNameDictionary(pdf.getDocumentCatalog());names.setEmbeddedFiles(tree);pdf.getDocumentCatalog().setNames(names);pdf.save(bytes);return bytes.toByteArray();
+            PDComplexFileSpecification spec=new PDComplexFileSpecification();spec.setFile("docsquare-result.json");spec.setFileUnicode("formreader-result.json");PDEmbeddedFile embedded=new PDEmbeddedFile(pdf,new ByteArrayInputStream(attachment));embedded.setSubtype("application/json");embedded.setSize(attachment.length);spec.setEmbeddedFile(embedded);spec.setEmbeddedFileUnicode(embedded);
+            PDEmbeddedFilesNameTreeNode tree=new PDEmbeddedFilesNameTreeNode();tree.setNames(Map.of("docsquare-result.json",spec));PDDocumentNameDictionary names=new PDDocumentNameDictionary(pdf.getDocumentCatalog());names.setEmbeddedFiles(tree);pdf.getDocumentCatalog().setNames(names);pdf.save(bytes);return bytes.toByteArray();
         }
     }
 }

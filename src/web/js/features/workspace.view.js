@@ -296,7 +296,6 @@ FR.compareView = (() => {
   let jobs = [],
     comparisons = [],
     current = null,
-    pdfjs = null,
     docs = {},
     renderSeq = { left: 0, right: 0 };
   const label = {
@@ -356,21 +355,8 @@ FR.compareView = (() => {
         ),
     );
   }
-  async function pdfDoc(id) {
-    if (!docs[id]) {
-      if (!pdfjs) {
-        pdfjs = await import("/vendor/pdfjs/build/pdf.min.mjs");
-        pdfjs.GlobalWorkerOptions.workerSrc =
-          "/vendor/pdfjs/build/pdf.worker.min.mjs";
-      }
-      docs[id] = pdfjs.getDocument({
-        url: `/api/jobs/${id}/file`,
-        cMapUrl: "/vendor/pdfjs/cmaps/",
-        cMapPacked: true,
-        standardFontDataUrl: "/vendor/pdfjs/standard_fonts/",
-        wasmUrl: "/vendor/pdfjs/wasm/",
-      }).promise;
-    }
+  function pdfDoc(id) {
+    if (!docs[id]) docs[id] = FR.openPdf(`/api/jobs/${id}/file`);
     return docs[id];
   }
   async function renderPage(side, anchor, words = []) {
@@ -506,16 +492,11 @@ FR.compareView = (() => {
       fileName: file.name,
       contentBase64: await FR.readFileAsBase64(file),
     });
-    for (;;) {
-      const x = await FR.api("GET", `/api/jobs/${j.id}`);
-      if (x.status === "done") {
-        FR.$(`#cp-${side}-file`).value = "";
-        return x.id;
-      }
-      if (["failed", "cancelled"].includes(x.status))
-        throw new Error(x.error || "문서 인식이 취소됐습니다.");
-      await FR.sleep(2000);
-    }
+    const x = await FR.waitJob(j.id, { interval: 2000 });
+    if (x.status !== "done")
+      throw new Error(x.error || "문서 인식이 취소됐습니다.");
+    FR.$(`#cp-${side}-file`).value = "";
+    return x.id;
   }
   return {
     load,
