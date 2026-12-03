@@ -2,6 +2,7 @@
 """Fetch successful main builds and update the existing Docker Compose product."""
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -14,6 +15,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 
 
 REVISION = re.compile(r"[0-9a-f]{40}\Z")
@@ -92,13 +94,14 @@ class Deployer:
         self.state_dir = Path(config.get("state_dir", "/var/lib/formreader-cicd"))
         self.cache_dir = Path(config.get("cache_dir", "/var/cache/formreader-cicd"))
         self.state_path = self.state_dir / "state.json"
+        self.environment = dict(os.environ)
         self.compose = ["docker", "compose", "--project-name", config["project"],
                         "--project-directory", str(self.root), "--env-file", str(self.root / ".env")]
         for name in ("compose.yaml", "compose.ftp.yaml"):
             self.compose.extend(["-f", str(self.root / name)])
 
     def run(self, arguments, timeout=180):
-        result = subprocess.run(arguments, text=True, capture_output=True, timeout=timeout)
+        result = subprocess.run(arguments, text=True, capture_output=True, timeout=timeout, env=self.environment)
         if result.returncode:
             # Do not print Docker container environment variables or runtime .env contents.
             raise RuntimeError("Command failed: " + " ".join(arguments[:3]) + "\n" + result.stderr[-3000:])
@@ -125,7 +128,7 @@ class Deployer:
         return revision
 
     def container(self, service):
-        identity = self.run(self.compose + ["ps", "-q", service])
+        identity = self.run(self.compose + ["ps", "--all", "-q", service])
         if not identity or "\n" in identity:
             raise RuntimeError("Expected one running " + service + " container")
         return identity
@@ -138,6 +141,55 @@ class Deployer:
         if len(matches) != 1:
             raise RuntimeError("Expected an existing bind mount for " + destination)
         return below(matches[0]["Source"], self.root)
+
+    def ensure_network(self, repair=False):
+        """Use the host VPN address, never a stale .env address or Docker bridge IP."""
+        interface = self.config.get("vpn_interface", "formreader-ocr")
+        addresses = json.loads(self.run(["ip", "-j", "-4", "address", "show", "dev", interface]))
+        candidates = {item["local"]: item["prefixlen"] for device in addresses
+                      for item in device.get("addr_info", []) if item.get("scope") == "global"}
+        routes = json.loads(self.run(["ip", "-j", "-4", "route", "get", "192.168.0.25"]))
+        route = routes[0] if routes else {}
+        address = route.get("prefsrc", route.get("src"))
+        if route.get("dev") != interface or address not in candidates:
+            raise RuntimeError("VPN has no valid route/address for OCR; keeping existing application files and containers")
+        network = ipaddress.ip_interface(address + "/" + str(candidates[address])).network
+        vpn_pool = ipaddress.ip_network(self.config.get("vpn_network", "192.168.5.0/24"))
+        tomcat = self.container("tomcat")
+        settings = dict(item.split("=", 1) for item in json.loads(self.run(
+            ["docker", "inspect", "--format", "{{json .Config.Env}}", tomcat])) if "=" in item)
+        bindings = json.loads(self.run(["docker", "inspect", "--format", "{{json .HostConfig.PortBindings}}", tomcat])) or {}
+        ftp_port = settings.get("FTP_PORT", "2121") + "/tcp"
+        published = bindings.get(ftp_port) or []
+        changed = not published or any(item.get("HostIp") != address for item in published)
+        changed = changed or settings.get("FTP_PUBLIC_HOST") != address
+        self.environment.update(FTP_HOST_BIND_ADDRESS=address, FTP_PUBLIC_HOST=address)
+        input_url = settings.get("FORMREADER_INPUT_PUBLIC_URL", "")
+        updated_url = input_url
+        if input_url == "auto":
+            port = urllib.parse.urlsplit(self.config["health_url"]).port or 80
+            updated_url = "http://" + address + ":" + str(port)
+        elif input_url:
+            parsed = urllib.parse.urlsplit(input_url)
+            try:
+                old_address = ipaddress.ip_address(parsed.hostname or "")
+            except ValueError:
+                old_address = None
+            if old_address is not None and (old_address in network or old_address in vpn_pool):
+                updated_url = urllib.parse.urlunsplit(parsed._replace(netloc=address + (":" + str(parsed.port) if parsed.port else "")))
+        if input_url:
+            self.environment["FORMREADER_INPUT_PUBLIC_URL"] = updated_url
+            changed = changed or updated_url != input_url
+        if repair and changed:
+            before = self.check()
+            print("Refreshing FTP/input endpoints for current VPN address " + address, flush=True)
+            self.run(self.compose + ["up", "-d", "--no-deps", "--force-recreate", "tomcat", "nginx"])
+            self.wait_ready()
+            after = self.check()
+            if before["database"] != after["database"] or before["documents"] != after["documents"]:
+                raise RuntimeError("Persistent data changed during VPN endpoint refresh")
+            print("VPN endpoints refreshed; API and existing database are ready.", flush=True)
+        return address
 
     def check(self):
         for name in ("compose.yaml", "compose.ftp.yaml", ".env"):
@@ -176,6 +228,7 @@ class Deployer:
     def deploy(self, bundle, revision):
         bundle = Path(bundle).resolve()
         verify_bundle(bundle, revision)
+        vpn_address = self.ensure_network()
         current = self.check()
         driver = bundle / "lib" / current["driver"].name
         if not driver.is_file():
@@ -195,6 +248,7 @@ class Deployer:
             shutil.copyfile(driver, current["driver"])
             current["war"].chmod(0o644)
             current["driver"].chmod(0o644)
+            vpn_address = self.ensure_network()
             self.run(self.compose + ["up", "-d", "--no-deps", "--force-recreate", "tomcat", "nginx"])
             self.wait_ready()
             if self.container("mariadb") != current["database"]:
@@ -222,7 +276,8 @@ class Deployer:
                 self.wait_ready()
             raise
         state = self.state()
-        state.update(deployed_revision=revision, deployed_at=int(time.time()), failed_revision=None, last_error=None)
+        state.update(deployed_revision=revision, deployed_at=int(time.time()), vpn_address=vpn_address,
+                     failed_revision=None, last_error=None)
         self.save_state(state)
         print("Deployed Git commit " + revision + "; API and database readiness verified.", flush=True)
         backups = sorted((item for item in backup_base.iterdir() if item.is_dir() and not item.is_symlink()
@@ -245,6 +300,9 @@ class Deployer:
                 output.write(block)
 
     def update(self, retry=False):
+        # Repair a changed VPN endpoint even when this Git revision is already
+        # deployed or a previous deployment failed before containers could start.
+        self.ensure_network(repair=True)
         revision = self.latest()
         state = self.state()
         if state.get("deployed_revision") == revision:
@@ -309,6 +367,7 @@ def main():
         signal.signal(signal.SIGTERM, interrupted)
         if arguments.command == "check":
             deployer.check()
+            deployer.ensure_network()
             print("Existing Compose project, app mounts, database and documents volume: OK")
         elif arguments.command == "status":
             print(json.dumps(deployer.state(), indent=2))

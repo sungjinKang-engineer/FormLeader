@@ -50,16 +50,29 @@ class DeploymentTests(unittest.TestCase):
                                   "project": "formreader-product", "health_url": "http://127.0.0.1:8088/api/ready",
                                   "state_dir": str(self.base / "state"), "cache_dir": str(self.base / "cache")})
         self.commands = []
+        self.vpn_address = "192.168.5.2"
+        self.bound_address = self.vpn_address
+        self.vpn_available = True
+        self.vpn_prefixlen = 24
         self.deployer.run = self.fake_docker
         self.deployer.wait_ready = Mock()
 
     def fake_docker(self, arguments, timeout=180):
         self.commands.append(arguments)
+        if arguments[0] == "ip":
+            if "address" in arguments:
+                return json.dumps([{"addr_info": [{"local": self.vpn_address, "prefixlen": self.vpn_prefixlen, "scope": "global"}]}] if self.vpn_available else [])
+            return json.dumps([{"dev": "formreader-ocr", "prefsrc": self.vpn_address}] if self.vpn_available else [{"dev": "eth0", "prefsrc": "192.168.1.57"}])
         if arguments[:2] == ["docker", "compose"]:
-            if arguments[-3:-1] == ["ps", "-q"]:
+            if arguments[-2] == "-q" and "ps" in arguments:
                 return "container-" + arguments[-1]
             return ""
         if arguments[:2] == ["docker", "inspect"]:
+            if arguments[3] == "{{json .Config.Env}}":
+                return json.dumps(["FTP_ENABLED=true", "FTP_PORT=2121", "FTP_PUBLIC_HOST=" + self.bound_address,
+                                   "FORMREADER_INPUT_PUBLIC_URL=http://" + self.bound_address + ":8088"])
+            if arguments[3] == "{{json .HostConfig.PortBindings}}":
+                return json.dumps({"2121/tcp": [{"HostIp": self.bound_address, "HostPort": "2121"}]})
             if arguments[-1] == "container-nginx":
                 mounts = [{"Type": "bind", "Destination": "/opt/formreader/web", "Source": str(self.root / "web")}]
             else:
@@ -118,7 +131,7 @@ class DeploymentTests(unittest.TestCase):
         self.deployer.deploy = Mock()
         self.deployer.update()
         self.deployer.deploy.assert_not_called()
-        self.assertEqual(self.commands, [])
+        self.assertFalse(any("stop" in command or "up" in command for command in self.commands))
 
     def test_previously_failed_revision_is_not_restarted_every_minute(self):
         self.deployer.save_state({"deployed_revision": "b" * 40, "failed_revision": REVISION})
@@ -157,6 +170,29 @@ class DeploymentTests(unittest.TestCase):
         self.deployer.download = download
         self.deployer.update()
         self.assertEqual(self.deployer.state()["deployed_revision"], REVISION)
+        self.assert_data_preserved()
+
+    def test_missing_vpn_is_detected_before_running_app_is_stopped(self):
+        self.vpn_available = False
+        with self.assertRaisesRegex(RuntimeError, "VPN has no valid"):
+            self.deployer.deploy(self.bundle, REVISION)
+        self.assertFalse(any("stop" in command or "up" in command for command in self.commands))
+        self.assertEqual((self.root / "ROOT.war").read_text(), "old-war")
+        self.assert_data_preserved()
+
+    def test_changed_vpn_address_updates_bindings_and_input_url_without_a_new_commit(self):
+        self.bound_address = "192.168.5.7"
+        self.vpn_prefixlen = 32
+        self.deployer.save_state({"deployed_revision": REVISION})
+        self.deployer.latest = Mock(return_value=REVISION)
+        self.deployer.download = Mock()
+        self.deployer.update()
+        self.assertEqual(self.deployer.environment["FTP_HOST_BIND_ADDRESS"], "192.168.5.2")
+        self.assertEqual(self.deployer.environment["FTP_PUBLIC_HOST"], "192.168.5.2")
+        self.assertEqual(self.deployer.environment["FORMREADER_INPUT_PUBLIC_URL"], "http://192.168.5.2:8088")
+        self.deployer.download.assert_not_called()
+        self.assertTrue(any("up" in command for command in self.commands))
+        self.assertEqual((self.root / "ROOT.war").read_text(), "old-war")
         self.assert_data_preserved()
 
 

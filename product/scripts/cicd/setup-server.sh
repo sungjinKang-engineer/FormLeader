@@ -18,6 +18,10 @@ if (( ${#missing[@]} )); then
   apt-get update
   apt-get install -y "${missing[@]}"
 fi
+if systemctl cat formreader-update.timer >/dev/null 2>&1; then
+  systemctl stop formreader-update.timer
+  systemctl stop formreader-update.service
+fi
 install -d -m 755 /usr/local/lib/formreader-cicd
 install -d -m 700 /etc/formreader-cicd /var/lib/formreader-cicd /var/cache/formreader-cicd
 install -m 755 "$deployer_source" /usr/local/lib/formreader-cicd/deploy.py
@@ -29,6 +33,8 @@ config = {
     'deploy_root': str(pathlib.Path(sys.argv[1]).resolve()),
     'project': 'formreader-product',
     'health_url': 'http://127.0.0.1:8088/api/ready',
+    'vpn_interface': 'formreader-ocr',
+    'vpn_network': '192.168.5.0/24',
 }
 path = pathlib.Path('/etc/formreader-cicd/config.json')
 path.write_text(json.dumps(config, indent=2) + '\n')
@@ -38,7 +44,7 @@ python3 /usr/local/lib/formreader-cicd/deploy.py check
 cat > /etc/systemd/system/formreader-update.service <<'EOF'
 [Unit]
 Description=Deploy verified DocSquare main builds
-Wants=network-online.target
+Wants=network-online.target openvpn-client@formreader-ocr.service
 After=network-online.target docker.service openvpn-client@formreader-ocr.service
 Requires=docker.service
 
