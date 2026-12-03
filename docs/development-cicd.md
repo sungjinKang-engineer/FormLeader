@@ -14,6 +14,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\jjdong\Desktop\08.
 
 현재 저장소는 공개 저장소이므로 서버에 GitHub 계정·PAT·SSH 배포 키를 저장하지 않습니다. GitHub 관리자 권한, self-hosted runner, 외부에서 들어오는 웹훅 포트도 필요하지 않습니다. 저장소를 비공개로 바꾸면 다운로드 인증을 별도로 구성해야 합니다.
 
+설치·업데이트 시 현재 VPN 주소를 확인하고 첫 배포를 동기 실행한 뒤 배포 상태를 출력합니다. 아직 GitHub CI가 끝나지 않았다면 기존 앱을 유지하고 타이머가 패키지 게시를 기다립니다.
+
 설치기는 현재 컨테이너의 실제 bind mount와 문서 볼륨을 먼저 검사합니다. 기존 `.env`와 VPN 프로필 파일은 수정하지 않습니다. 새 버전의 `/api/ready`에서 기존 MariaDB 준비 상태를 확인하고, Tomcat이 실제로 새 WAR를 받았는지 검사합니다. 실패하면 이전 앱 파일로 복구하고 해당 커밋의 반복 배포를 중단합니다. 최근 앱 백업 5개는 런타임의 `.deploy/backups`에 보관합니다.
 
 배포 전과 파일 교체 직후에 `formreader-ocr` VPN 인터페이스와 OCR망 경로를 검사합니다. VPN이 없으면 현재 앱을 중단하지 않습니다. FTP 바인딩·결과 수신 주소는 현재 호스트 VPN 주소를 사용하고, 기존 입력 URL이 같은 VPN 대역의 고정 IP를 사용한다면 함께 갱신합니다. `.env` 파일은 수정하지 않고 Compose 실행 환경에만 적용합니다. VPN 주소 변경은 새로운 Git 커밋이 없어도 주기 검사에서 감지해 앱 컨테이너에 반영합니다.

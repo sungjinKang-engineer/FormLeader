@@ -70,10 +70,14 @@ WantedBy=timers.target
 EOF
 chmod 644 /etc/systemd/system/formreader-update.service /etc/systemd/system/formreader-update.timer
 systemctl daemon-reload
+printf '\n%s\n' 'Checking the current VPN endpoints and attempting the latest verified build...'
+python3 /usr/local/lib/formreader-cicd/deploy.py update --retry
 systemctl enable --now formreader-update.timer
 systemctl start --no-block formreader-update.service
+python3 /usr/local/lib/formreader-cicd/deploy.py status
 printf '\n%s\n' \
   'Automatic deployment checks are enabled. No GitHub password, token or incoming port is required.' \
+  'If CI is still building, the timer will deploy its package when it is published.' \
   'Logs: sudo journalctl -u formreader-update.service -n 50 --no-pager' \
   'Version: sudo python3 /usr/local/lib/formreader-cicd/deploy.py status' \
   'Stop: sudo systemctl disable --now formreader-update.timer'
