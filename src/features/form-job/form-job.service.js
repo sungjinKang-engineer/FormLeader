@@ -1092,7 +1092,9 @@ class FormJobService {
   }
 
   engineOptions(job) {
-    const baseline = this.config.enginePolicy || {};
+    // [비활성화] 기존(공통) 엔진 요청 정책 - 화면에서 제거해 적용하지 않는다. DB 에 저장된 값은 남아 있다.
+    // const baseline = this.config.enginePolicy || {};
+    const baseline = {};
     const form = job.templateSnapshot;
     const request = form?.engineRequest || {};
     const reqOption = mergeOptions(
@@ -1132,7 +1134,7 @@ class FormJobService {
     if (rules.length) {
       if (new Set(rules.map((r) => r.Name)).size !== rules.length)
         throw AppError.badRequest(
-          "기존 정책과 신규 정책의 SearchAPI 이름이 중복됩니다. 이름을 변경하세요.",
+          "SearchAPI 이름이 중복됩니다. 이름을 변경하세요.",
         );
       reqOption.SearchAPI = rules;
     }

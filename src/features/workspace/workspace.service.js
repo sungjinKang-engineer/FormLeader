@@ -11,7 +11,8 @@ const { SqliteRepository } = require("../../common/sqlite.repository");
 const { createId, toSafeFileName } = require("../../common/id.util");
 const { documentGeometry } = require("../../common/document.util");
 const { AppError } = require("../../common/app.error");
-const { validateOptions } = require("../ocr-connect/engine-policy.util");
+// [비활성화] 기존 엔진 요청 정책
+// const { validateOptions } = require("../ocr-connect/engine-policy.util");
 const { removeManagedFile } = require("../../common/file-access.util");
 
 /** 업무 서버·지표 서버로 보내는 공통 헤더 */
@@ -67,16 +68,17 @@ class WorkspaceService {
     );
     this.outgoing = new Set();
     this.lastCpu = this.cpuTimes();
-    const policy = this.settings.db
-      .prepare("SELECT data FROM records WHERE collection=? AND id=?")
-      .get("workspace-settings", "engine");
-    if (policy) config.enginePolicy = JSON.parse(policy.data).policy;
+    // [비활성화] 기존(공통) 엔진 요청 정책 - 화면에서 제거해 적용하지 않는다. DB 에 저장된 값은 남아 있다.
+    // const policy = this.settings.db
+    //   .prepare("SELECT data FROM records WHERE collection=? AND id=?")
+    //   .get("workspace-settings", "engine");
+    // if (policy) config.enginePolicy = JSON.parse(policy.data).policy;
   }
   async getSettings() {
-    const engine = await this.settings.get("engine"),
-      integration = await this.settings.get("integration");
+    // const engine = await this.settings.get("engine"); // [비활성화] 기존 엔진 요청 정책
+    const integration = await this.settings.get("integration");
     return {
-      engine: engine?.policy || { reqType: "Document", reqOption: {} },
+      // engine: engine?.policy || { reqType: "Document", reqOption: {} },
       integration: {
         url: integration?.url || "",
         tokenConfigured: !!integration?.token,
@@ -84,7 +86,7 @@ class WorkspaceService {
         monitorUrl: integration?.monitorUrl || "",
       },
       capabilities: {
-        requestPolicy: true,
+        requestPolicy: false,
         persistentEnginePolicy: false,
         cancelConfigured: !!this.config.cancelPath,
         pdfOcrScale: this.config.pdfOcrScale,
@@ -121,43 +123,44 @@ class WorkspaceService {
     return resumable;
   }
   async saveSettings(input) {
-    if (input.engine !== undefined) {
-      const p = input.engine;
-      if (
-        !p ||
-        typeof p !== "object" ||
-        Array.isArray(p) ||
-        !p.reqOption ||
-        typeof p.reqOption !== "object" ||
-        Array.isArray(p.reqOption) ||
-        JSON.stringify(p).length > 100000
-      )
-        throw AppError.badRequest(
-          "엔진 정책은 reqOption 객체를 포함해야 합니다.",
-        );
-      if (p.reqType && p.reqType !== "Document")
-        throw AppError.badRequest("이 버전의 엔진 요청 유형은 Document입니다.");
-      validateOptions(p.reqOption);
-      if (
-        p.reqOption.SearchAPI &&
-        (!Array.isArray(p.reqOption.SearchAPI) ||
-          p.reqOption.SearchAPI.some(
-            (r) => !r || !r.Type || !r.Name || !Array.isArray(r.Key),
-          ))
-      )
-        throw AppError.badRequest(
-          "SearchAPI는 Type, Name, Key 배열을 포함해야 합니다.",
-        );
-      const item = {
-        id: "engine",
-        policy: p,
-        updatedAt: new Date().toISOString(),
-      };
-      if (await this.settings.get("engine"))
-        await this.settings.update("engine", item);
-      else await this.settings.insert(item);
-      this.config.enginePolicy = p;
-    }
+    // [비활성화] 기존(공통) 엔진 요청 정책 - 화면에서 제거해 적용하지 않는다. DB 에 저장된 값은 남아 있다.
+    // if (input.engine !== undefined) {
+    //   const p = input.engine;
+    //   if (
+    //     !p ||
+    //     typeof p !== "object" ||
+    //     Array.isArray(p) ||
+    //     !p.reqOption ||
+    //     typeof p.reqOption !== "object" ||
+    //     Array.isArray(p.reqOption) ||
+    //     JSON.stringify(p).length > 100000
+    //   )
+    //     throw AppError.badRequest(
+    //       "엔진 정책은 reqOption 객체를 포함해야 합니다.",
+    //     );
+    //   if (p.reqType && p.reqType !== "Document")
+    //     throw AppError.badRequest("이 버전의 엔진 요청 유형은 Document입니다.");
+    //   validateOptions(p.reqOption);
+    //   if (
+    //     p.reqOption.SearchAPI &&
+    //     (!Array.isArray(p.reqOption.SearchAPI) ||
+    //       p.reqOption.SearchAPI.some(
+    //         (r) => !r || !r.Type || !r.Name || !Array.isArray(r.Key),
+    //       ))
+    //   )
+    //     throw AppError.badRequest(
+    //       "SearchAPI는 Type, Name, Key 배열을 포함해야 합니다.",
+    //     );
+    //   const item = {
+    //     id: "engine",
+    //     policy: p,
+    //     updatedAt: new Date().toISOString(),
+    //   };
+    //   if (await this.settings.get("engine"))
+    //     await this.settings.update("engine", item);
+    //   else await this.settings.insert(item);
+    //   this.config.enginePolicy = p;
+    // }
     if (input.integration !== undefined) {
       const previous = await this.settings.get("integration"),
         i = input.integration;

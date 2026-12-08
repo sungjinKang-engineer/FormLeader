@@ -217,7 +217,8 @@ FR.operationsView = (() => {
   }
   async function load() {
     const s = await FR.api("GET", "/api/workspace/settings");
-    FR.$("#op-policy").value = JSON.stringify(s.engine, null, 2);
+    // [비활성화] 기존 엔진 요청 정책
+    // FR.$("#op-policy").value = JSON.stringify(s.engine, null, 2);
     FR.$("#op-url").value = s.integration.url;
     FR.$("#op-monitor-url").value = s.integration.monitorUrl;
     FR.$("#op-token").placeholder = s.integration.tokenConfigured
@@ -225,8 +226,9 @@ FR.operationsView = (() => {
       : "토큰 없음";
     FR.$("#op-token").value = "";
     FR.$("#op-auto-send").checked = s.integration.autoSend;
-    FR.$("#op-capabilities").textContent =
-      `PDF 좌표 배율 ${s.capabilities.pdfOcrScale} · ${s.capabilities.cancelConfigured ? "엔진 중단 요청 경로 설정됨" : "엔진 중단 요청 경로 미설정: 앱 후속 처리만 취소"} · 엔진 영구 정책 저장 API는 제공된 매뉴얼에 없습니다.`;
+    // [비활성화] 기존 엔진 요청 정책 안내
+    // FR.$("#op-capabilities").textContent =
+    //   `PDF 좌표 배율 ${s.capabilities.pdfOcrScale} · ${s.capabilities.cancelConfigured ? "엔진 중단 요청 경로 설정됨" : "엔진 중단 요청 경로 미설정: 앱 후속 처리만 취소"} · 엔진 영구 정책 저장 API는 제공된 매뉴얼에 없습니다.`;
     await refresh();
   }
   async function act(fn) {
@@ -242,15 +244,16 @@ FR.operationsView = (() => {
     load,
     init() {
       FR.$("#op-refresh").onclick = refresh;
-      FR.$("#op-save-policy").onclick = () => {
-        const policy = FR.$("#op-policy");
-        let engine;
-        const valid = FR.validateFields([], [
-          { input: policy, check: (v) => { try { engine = JSON.parse(v); return ""; } catch (_) { return "올바른 JSON 형식으로 입력하세요."; } } },
-        ]);
-        if (!valid) return;
-        act(() => FR.api("PUT", "/api/workspace/settings", { engine }));
-      };
+      // [비활성화] 기존 엔진 요청 정책 저장
+      // FR.$("#op-save-policy").onclick = () => {
+      //   const policy = FR.$("#op-policy");
+      //   let engine;
+      //   const valid = FR.validateFields([], [
+      //     { input: policy, check: (v) => { try { engine = JSON.parse(v); return ""; } catch (_) { return "올바른 JSON 형식으로 입력하세요."; } } },
+      //   ]);
+      //   if (!valid) return;
+      //   act(() => FR.api("PUT", "/api/workspace/settings", { engine }));
+      // };
       FR.$("#op-save-integration").onclick = () => {
         if (!FR.validateFields([FR.$("#op-url"), FR.$("#op-monitor-url")])) return;
         act(() =>

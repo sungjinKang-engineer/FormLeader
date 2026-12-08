@@ -1,7 +1,7 @@
 "use strict";
 window.FR = window.FR || {};
 (() => {
-  const defaults = { productName: "DocSquare", companyName: "Digitalsquare", descriptor: "DOCUMENT WORKSPACE", logoUrl: "", faviconUrl: "" };
+  const defaults = { productName: "DocSquare", companyName: "DigitalSquare", descriptor: "DOCUMENT WORKSPACE", logoUrl: "", faviconUrl: "" };
   const config = window.FR_BRAND || {};
   const brand = Object.fromEntries(Object.entries(defaults).map(([key, value]) =>
     [key, typeof config[key] === "string" && config[key].trim() ? config[key].trim() : value]));
